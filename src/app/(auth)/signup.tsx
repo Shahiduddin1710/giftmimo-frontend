@@ -9,7 +9,9 @@ import { KeyboardAwareScreen } from '@/components/layout/KeyboardAwareScreen';
 import { AppButton, IconButton } from '@/components/ui/AppButton';
 import { AppInput, PasswordInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { GoogleAuthButton } from '@/components/ui/GoogleAuthButton';
+import { openLegalDocument } from '@/config/legal';
 import { useGoogleAuth } from '@/features/auth/useGoogleAuth';
 import { ApiClientError } from '@/services/apiClient';
 import { authApi } from '@/services/giftmimoApi';
@@ -25,7 +27,7 @@ const signupSchema = z
     password: z.string().min(8, 'Password must be at least 8 characters.'),
     confirmPassword: z.string().min(1, 'Please confirm your password.'),
     acceptedTerms: z.boolean().refine((val) => val === true, {
-      message: 'Please accept the Terms of Service and Privacy Policy.',
+      message: 'Please accept the Terms & Conditions and Privacy Policy.',
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -106,9 +108,7 @@ export default function SignupScreen() {
             accessibilityLabel="Back to welcome"
             onPress={() => router.back()}
           />
-          <AppText variant="labelMd" color={theme.onSurfaceVariant}>
-            GiftMimo
-          </AppText>
+          <BrandLogo size="sm" />
           <View style={styles.headerSpacer} />
         </View>
       }
@@ -144,7 +144,7 @@ export default function SignupScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <AppInput
                 label="Full name"
-                placeholder="Priya Sharma"
+                placeholder="Shaho"
                 autoCapitalize="words"
                 autoComplete="name"
                 returnKeyType="next"
@@ -164,7 +164,7 @@ export default function SignupScreen() {
               <AppInput
                 ref={emailRef}
                 label="Email address"
-                placeholder="priya.sharma@gmail.com"
+                placeholder="shaho@gmail.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -252,16 +252,16 @@ export default function SignupScreen() {
                       variant="labelSm"
                       color={theme.primaryAccent}
                       style={{ textDecorationLine: 'underline' }}
-                      onPress={() => router.push('/settings/privacy')}
+                      onPress={() => openLegalDocument('terms')}
                     >
-                      Terms of Service
+                      Terms & Conditions
                     </AppText>{' '}
                     and{' '}
                     <AppText
                       variant="labelSm"
                       color={theme.primaryAccent}
                       style={{ textDecorationLine: 'underline' }}
-                      onPress={() => router.push('/settings/privacy')}
+                      onPress={() => openLegalDocument('privacy')}
                     >
                       Privacy Policy
                     </AppText>

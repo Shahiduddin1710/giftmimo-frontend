@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { AppInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { ErrorState } from '@/components/ui/StateViews';
+import { ErrorState, FormSkeleton } from '@/components/ui/StateViews';
 import { queryKeys, useInvalidateGiftData } from '@/features/gifts/useGiftQueries';
 import { ApiClientError } from '@/services/apiClient';
 import { occasionsApi } from '@/services/giftmimoApi';
@@ -164,7 +164,6 @@ function OccasionForm({ initial }: { initial?: Occasion }) {
 }
 
 export default function ManageOccasionScreen() {
-  const theme = useAppTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditing = Boolean(id);
 
@@ -184,9 +183,7 @@ export default function ManageOccasionScreen() {
       }
     >
       {isEditing && detailQuery.isLoading ? (
-        <View style={styles.loaderWrap}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        <FormSkeleton />
       ) : isEditing && (detailQuery.isError || !detailQuery.data) ? (
         <ErrorState
           message="Could not load occasion details."

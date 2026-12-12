@@ -17,7 +17,11 @@ import { BrandColors, Radius, Spacing } from '@/theme/tokens';
 export default function CaptureGiftScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ mode?: string; returnTo?: string }>();
+  const params = useLocalSearchParams<{
+    mode?: string;
+    returnTo?: string;
+    familyProfileId?: string;
+  }>();
   const setSelectedImage = useGiftDraftStore((s) => s.setSelectedImage);
   const showToast = useToastStore((s) => s.showToast);
 
@@ -33,7 +37,11 @@ export default function CaptureGiftScreen() {
     if (params.mode === 'replace' && params.returnTo) {
       router.back();
     } else {
-      router.replace('/gift/add');
+      router.replace(
+        params.familyProfileId
+          ? { pathname: '/gift/add', params: { familyProfileId: params.familyProfileId } }
+          : '/gift/add'
+      );
     }
   };
 

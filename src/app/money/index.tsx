@@ -9,16 +9,20 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { AppButton, IconButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { FilterChip } from '@/components/ui/FilterChip';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SearchBar } from '@/components/ui/SearchBar';
-import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
+import { CardListSkeleton, EmptyState, ErrorState } from '@/components/ui/StateViews';
 import {
   useFamilyProfilesQuery,
   useOccasionsQuery,
@@ -26,10 +30,14 @@ import {
 import { MoneyTransactionCard } from '@/features/money/MoneyTransactionCard';
 import {
   useInfiniteMoneyQuery,
+  useInvalidateMoneyData,
   useMoneySummaryQuery,
 } from '@/features/money/useMoneyQueries';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ApiClientError } from '@/services/apiClient';
+import { moneyApi } from '@/services/giftmimoApi';
+import { useToastStore } from '@/store/toastStore';
+import { safeBack, safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { MoneyGift } from '@/types/api';
 import { Radius, Spacing } from '@/theme/tokens';
@@ -101,11 +109,16 @@ function resolveDateRange(
 
 export default function MoneyScreen() {
   const theme = useAppTheme();
+  const params = useLocalSearchParams<{ familyProfileId?: string }>();
+  const invalidateMoney = useInvalidateMoneyData();
+  const showToast = useToastStore((s) => s.showToast);
 
   const [searchText, setSearchText] = useState('');
   const debouncedSearch = useDebouncedValue(searchText.trim(), 300);
   const [sort, setSort] = useState<MoneySortOption>('newest');
-  const [selectedProfileId, setSelectedProfileId] = useState<string | undefined>();
+  const [selectedProfileId, setSelectedProfileId] = useState<string | undefined>(
+    params.familyProfileId || undefined
+  );
   const [selectedOccasionId, setSelectedOccasionId] = useState<string | undefined>();
   const [selectedSenderName, setSelectedSenderName] = useState<string | undefined>();
   const [datePreset, setDatePreset] = useState<DatePreset>('all');
@@ -115,6 +128,9 @@ export default function MoneyScreen() {
 
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  const [actionRecord, setActionRecord] = useState<MoneyGift | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MoneyGift | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const profilesQuery = useFamilyProfilesQuery();
   const occasionsQuery = useOccasionsQuery();
@@ -190,6 +206,36 @@ export default function MoneyScreen() {
     setSearchText('');
   };
 
+  const handleOpenAddMoney = () => {
+    const validProfileId =
+      selectedProfileId && selectedProfileId !== 'unassigned' ? selectedProfileId : undefined;
+    safePush({
+      pathname: '/money/add',
+      params: {
+        returnTo: 'money',
+        ...(validProfileId ? { familyProfileId: validProfileId } : {}),
+      },
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await moneyApi.remove(deleteTarget.id);
+      invalidateMoney();
+      setDeleteTarget(null);
+      showToast('Money record deleted.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof ApiClientError ? err.message : 'Unable to delete money record.',
+        'error'
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const summary = summaryQuery.data;
   const displayTotalPaise = hasFilters
     ? (summary?.filteredTotalPaise ?? 0)
@@ -203,7 +249,7 @@ export default function MoneyScreen() {
   const headerComponent = (
     <View style={styles.topSection}>
       {/* Hero Total Card */}
-      <View style={[styles.heroCard, { backgroundColor: theme.primary }]}>
+      <StaggerEntrance index={2} style={[styles.heroCard, { backgroundColor: theme.primary }]}>
         <View style={styles.heroTopRow}>
           <View style={styles.heroCopy}>
             <AppText variant="labelMd" color={theme.onPrimaryMuted}>
@@ -219,10 +265,12 @@ export default function MoneyScreen() {
                 : ''}
             </AppText>
           </View>
-          <Pressable
-            onPress={() => router.push('/money/add')}
+          <AnimatedPressable
+            onPress={handleOpenAddMoney}
             accessibilityRole="button"
             accessibilityLabel="Add Money"
+            pressScale={0.95}
+            haptic="light"
             style={({ pressed }) => [
               styles.heroAddBtn,
               {
@@ -235,9 +283,9 @@ export default function MoneyScreen() {
             <AppText variant="labelLg" color={theme.primaryDark}>
               Add Money
             </AppText>
-          </Pressable>
+          </AnimatedPressable>
         </View>
-      </View>
+      </StaggerEntrance>
 
       {/* Per-Child / Family Member Totals */}
       {byRecipient.length > 0 ? (
@@ -327,28 +375,29 @@ export default function MoneyScreen() {
   );
 
   return (
-    <ScreenContainer edges={['top']}>
-      {/* Page Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <IconButton
-            icon="arrow-back"
-            accessibilityLabel="Back to Home"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
-          />
-          <AppText variant="headlineMd">Money.</AppText>
-        </View>
-        <AppButton
-          label="Add Money"
-          icon="add"
-          fullWidth={false}
-          style={styles.headerAddBtn}
-          onPress={() => router.push('/money/add')}
+    <ScreenContainer>
+      {/* Dedicated Stack Header */}
+      <StaggerEntrance index={0}>
+        <ScreenHeader
+          title="Money"
+          subtitle={
+            summaryQuery.isLoading
+              ? undefined
+              : `${displayCount} ${displayCount === 1 ? 'record' : 'records'}`
+          }
+          onBack={() => safeBack()}
+          rightSlot={
+            <IconButton
+              icon="add"
+              accessibilityLabel="Add Money"
+              onPress={handleOpenAddMoney}
+            />
+          }
         />
-      </View>
+      </StaggerEntrance>
 
       {/* Search & Filters */}
-      <View style={styles.controls}>
+      <StaggerEntrance index={1} style={styles.controls}>
         <SearchBar
           value={searchText}
           onChangeText={setSearchText}
@@ -383,23 +432,13 @@ export default function MoneyScreen() {
             </Pressable>
           ) : null}
         </View>
-      </View>
+      </StaggerEntrance>
 
       {/* Content */}
       {moneyQuery.isLoading ? (
         <ScrollView contentContainerStyle={styles.listContent}>
           {headerComponent}
-          <View style={styles.skeletonList}>
-            {[0, 1, 2, 3].map((idx) => (
-              <View
-                key={idx}
-                style={[
-                  styles.skeletonCard,
-                  { backgroundColor: theme.surfaceVariant, borderColor: theme.border },
-                ]}
-              />
-            ))}
-          </View>
+          <CardListSkeleton count={4} />
         </ScrollView>
       ) : moneyQuery.isError ? (
         <ScrollView contentContainerStyle={styles.listContent}>
@@ -455,7 +494,7 @@ export default function MoneyScreen() {
                 title="No money gifts recorded yet"
                 message="Keep track of shagun, Eidi, and birthday blessings received by your children in one place."
                 actionLabel="Add Money"
-                onAction={() => router.push('/money/add')}
+                onAction={handleOpenAddMoney}
               />
             )
           }
@@ -481,7 +520,8 @@ export default function MoneyScreen() {
             return (
               <MoneyTransactionCard
                 item={item.item}
-                onPress={(entry) => router.push(`/money/${entry.id}`)}
+                onMore={(entry) => setActionRecord(entry)}
+                onPress={(entry) => safePush(`/money/${entry.id}`)}
               />
             );
           }}
@@ -705,28 +745,69 @@ export default function MoneyScreen() {
           )}
         </View>
       </AppBottomSheet>
+
+      {/* Quick Money Record Actions */}
+      <AppBottomSheet
+        visible={Boolean(actionRecord)}
+        onClose={() => setActionRecord(null)}
+        title={
+          actionRecord
+            ? `${formatPaiseToInr(actionRecord.amountPaise)} · ${actionRecord.senderName}`
+            : 'Money record'
+        }
+      >
+        {actionRecord ? (
+          <>
+            <AppButton
+              label="View record details"
+              variant="secondary"
+              icon="visibility"
+              onPress={() => {
+                const target = actionRecord;
+                setActionRecord(null);
+                safePush(`/money/${target.id}`);
+              }}
+            />
+            <AppButton
+              label="Edit money record"
+              variant="secondary"
+              icon="edit"
+              onPress={() => {
+                const target = actionRecord;
+                setActionRecord(null);
+                safePush(`/money/edit/${target.id}`);
+              }}
+            />
+            <AppButton
+              label="Delete record"
+              variant="danger"
+              icon="delete-outline"
+              onPress={() => {
+                const target = actionRecord;
+                setActionRecord(null);
+                setDeleteTarget(target);
+              }}
+            />
+          </>
+        ) : null}
+      </AppBottomSheet>
+
+      <ConfirmDialog
+        visible={Boolean(deleteTarget)}
+        title="Delete money record?"
+        message="This record will be permanently removed and your totals will update."
+        confirmLabel={deleting ? 'Deleting...' : 'Delete'}
+        cancelLabel="Cancel"
+        destructive
+        loading={deleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.pageMargin,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.sm,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  headerAddBtn: {
-    minHeight: 40,
-    paddingHorizontal: Spacing.md,
-  },
   controls: {
     paddingHorizontal: Spacing.pageMargin,
     gap: Spacing.md,

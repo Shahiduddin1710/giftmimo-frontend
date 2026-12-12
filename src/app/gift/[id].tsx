@@ -12,16 +12,19 @@ import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { AppButton, IconButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { ErrorState } from '@/components/ui/StateViews';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
+import { ErrorState, GiftDetailSkeleton } from '@/components/ui/StateViews';
 import { useGiftDetailQuery, useInvalidateGiftData } from '@/features/gifts/useGiftQueries';
 import { ApiClientError } from '@/services/apiClient';
 import { giftsApi } from '@/services/giftmimoApi';
 import { useToastStore } from '@/store/toastStore';
+import { safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { BrandColors, Radius, Spacing } from '@/theme/tokens';
 import { formatFriendlyDate } from '@/utils/date';
@@ -81,11 +84,7 @@ export default function GiftDetailsScreen() {
     return (
       <ScreenContainer>
         <ScreenHeader />
-        <View style={styles.skeletonWrap}>
-          <View style={[styles.skeletonHero, { backgroundColor: theme.surfaceVariant }]} />
-          <View style={[styles.skeletonLine, { backgroundColor: theme.surfaceVariant }]} />
-          <View style={[styles.skeletonLineSm, { backgroundColor: theme.surfaceVariant }]} />
-        </View>
+        <GiftDetailSkeleton />
       </ScreenContainer>
     );
   }
@@ -128,48 +127,56 @@ export default function GiftDetailsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Edge-to-Edge Square Photograph */}
-        <Pressable
-          onPress={() => setFullImageOpen(true)}
-          style={[styles.heroWrap, { backgroundColor: theme.surfaceVariant }]}
-        >
-          <Image
-            source={{ uri: gift.imageUrl }}
-            style={styles.heroImg}
-            contentFit="cover"
-            transition={200}
-            cachePolicy="memory-disk"
-          />
-          <View
-            style={[
-              styles.expandBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+        <StaggerEntrance index={0}>
+          <AnimatedPressable
+            pressScale={0.985}
+            onPress={() => setFullImageOpen(true)}
+            style={[styles.heroWrap, { backgroundColor: theme.surfaceVariant }]}
           >
-            <MaterialIcons name="open-in-full" size={20} color={theme.onSurface} />
-          </View>
-        </Pressable>
+            <Image
+              source={{ uri: gift.imageUrl }}
+              style={styles.heroImg}
+              contentFit="cover"
+              transition={200}
+              cachePolicy="memory-disk"
+            />
+            <View
+              style={[
+                styles.expandBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <MaterialIcons name="open-in-full" size={20} color={theme.onSurface} />
+            </View>
+          </AnimatedPressable>
+        </StaggerEntrance>
 
         {/* Personal Memory Details */}
         <View style={styles.body}>
-          <View style={styles.titleBlock}>
+          <StaggerEntrance index={1} style={styles.titleBlock}>
             <AppText variant="headlineLg">
               {gift.title?.trim() || 'Gift memory'}
             </AppText>
             {gift.sender ? (
-              <Pressable onPress={() => router.push(`/senders/${gift.sender!.id}`)}>
+              <AnimatedPressable
+                pressScale={0.97}
+                haptic="selection"
+                onPress={() => safePush(`/senders/${gift.sender!.id}`)}
+              >
                 <AppText variant="titleMd" color={theme.primaryAccent}>
                   Gifted by {gift.sender.name}
                 </AppText>
-              </Pressable>
+              </AnimatedPressable>
             ) : (
               <AppText variant="bodyMd" color={theme.onSurfaceVariant}>
                 Sender not added
               </AppText>
             )}
-          </View>
+          </StaggerEntrance>
 
           {/* Structured Memory Attributes */}
-          <View
+          <StaggerEntrance
+            index={2}
             style={[
               styles.attrGrid,
               { backgroundColor: theme.surface, borderColor: theme.border },
@@ -177,7 +184,7 @@ export default function GiftDetailsScreen() {
           >
             <Pressable
               disabled={!gift.occasion}
-              onPress={() => gift.occasion && router.push(`/occasions/${gift.occasion.id}`)}
+              onPress={() => gift.occasion && safePush(`/occasions/${gift.occasion.id}`)}
               style={styles.attrCell}
             >
               <AppText variant="labelSm" color={theme.onSurfaceVariant}>
@@ -215,11 +222,12 @@ export default function GiftDetailsScreen() {
               </AppText>
               <AppText variant="labelLg">{gift.category || 'Not added'}</AppText>
             </View>
-          </View>
+          </StaggerEntrance>
 
           {/* Personal Notes */}
           {gift.notes ? (
-            <View
+            <StaggerEntrance
+              index={3}
               style={[
                 styles.notesCard,
                 { backgroundColor: theme.warmAccent, borderColor: theme.border },
@@ -231,17 +239,17 @@ export default function GiftDetailsScreen() {
               <AppText variant="bodyLg" color={theme.onWarmAccent}>
                 {gift.notes}
               </AppText>
-            </View>
+            </StaggerEntrance>
           ) : null}
 
           {/* Actions */}
-          <View style={styles.actions}>
+          <StaggerEntrance index={3} style={styles.actions}>
             <AppButton
               label="Edit gift"
               icon="edit"
               fullWidth={false}
               style={{ flex: 1 }}
-              onPress={() => router.push(`/gift/edit/${gift.id}`)}
+              onPress={() => safePush(`/gift/edit/${gift.id}`)}
             />
             <AppButton
               label="Share"
@@ -251,7 +259,7 @@ export default function GiftDetailsScreen() {
               style={{ flex: 1 }}
               onPress={handleShare}
             />
-          </View>
+          </StaggerEntrance>
         </View>
       </ScrollView>
 
@@ -296,7 +304,7 @@ export default function GiftDetailsScreen() {
           icon="edit"
           onPress={() => {
             setMenuOpen(false);
-            router.push(`/gift/edit/${gift.id}`);
+            safePush(`/gift/edit/${gift.id}`);
           }}
         />
         <AppButton

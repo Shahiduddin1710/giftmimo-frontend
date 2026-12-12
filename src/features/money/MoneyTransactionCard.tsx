@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppText } from '@/components/ui/AppText';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { MoneyGift } from '@/types/api';
@@ -11,16 +12,19 @@ import { formatFriendlyDate } from '@/utils/date';
 interface MoneyTransactionCardProps {
   item: MoneyGift;
   onPress?: (item: MoneyGift) => void;
+  onMore?: (item: MoneyGift) => void;
 }
 
-export function MoneyTransactionCard({ item, onPress }: MoneyTransactionCardProps) {
+export function MoneyTransactionCard({ item, onPress, onMore }: MoneyTransactionCardProps) {
   const theme = useAppTheme();
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={() => onPress?.(item)}
       accessibilityRole="button"
       accessibilityLabel={`${formatPaiseToInr(item.amountPaise)} from ${item.senderName}`}
+      pressScale={0.98}
+      pressOpacity={0.94}
       style={({ pressed }) => [
         styles.card,
         {
@@ -45,9 +49,28 @@ export function MoneyTransactionCard({ item, onPress }: MoneyTransactionCardProp
               </AppText>
             ) : null}
           </View>
-          <AppText variant="titleMd" color={theme.primaryAccent} tabularNums>
-            {formatPaiseToInr(item.amountPaise)}
-          </AppText>
+          <View style={styles.amountActions}>
+            <AppText variant="titleMd" color={theme.primaryAccent} tabularNums>
+              {formatPaiseToInr(item.amountPaise)}
+            </AppText>
+            {onMore ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Actions for money gift from ${item.senderName}`}
+                hitSlop={8}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  onMore(item);
+                }}
+                style={({ pressed }) => [
+                  styles.moreBtn,
+                  { backgroundColor: pressed ? theme.surfaceVariant : 'transparent' },
+                ]}
+              >
+                <MaterialIcons name="more-vert" size={18} color={theme.onSurfaceVariant} />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.metaRow}>
@@ -71,12 +94,12 @@ export function MoneyTransactionCard({ item, onPress }: MoneyTransactionCardProp
         </View>
 
         {item.notes ? (
-          <AppText variant="bodyMd" color={theme.onSurfaceVariant} numberOfLines={1}>
+          <AppText variant="bodyMd" color={theme.onSurfaceVariant} numberOfLines={2}>
             {item.notes}
           </AppText>
         ) : null}
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -106,6 +129,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: Spacing.sm,
+  },
+  amountActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  moreBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   senderBlock: {
     flex: 1,

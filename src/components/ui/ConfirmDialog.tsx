@@ -1,5 +1,18 @@
-import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Radius, Shadows, Spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
@@ -29,12 +42,36 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const theme = useAppTheme();
+  const reducedMotion = useReducedMotion();
+  const { width, fontScale } = useWindowDimensions();
+  const stackActions = fontScale >= 1.35 || (width < 340 && fontScale > 1.15);
+  const scale = useSharedValue(reducedMotion ? 1 : 0.94);
+
+  useEffect(() => {
+    if (!visible) {
+      scale.value = reducedMotion ? 1 : 0.94;
+      return;
+    }
+    if (reducedMotion) {
+      scale.value = 1;
+      return;
+    }
+    scale.value = 0.94;
+    scale.value = withTiming(1, {
+      duration: 200,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [reducedMotion, scale, visible]);
+
+  const cardAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={reducedMotion ? 'none' : 'fade'}
       statusBarTranslucent
       onRequestClose={loading ? undefined : onCancel}
     >
@@ -43,7 +80,7 @@ export function ConfirmDialog({
           style={[styles.backdrop, { backgroundColor: theme.backdrop }]}
           onPress={loading ? undefined : onCancel}
         />
-        <View
+        <Animated.View
           style={[
             styles.card,
             Shadows.modal,
@@ -51,31 +88,34 @@ export function ConfirmDialog({
               backgroundColor: theme.surface,
               borderColor: theme.border,
             },
+            cardAnimatedStyle,
           ]}
         >
           <AppText variant="titleLg">{title}</AppText>
           <AppText variant="bodyMd" color={theme.onSurfaceVariant}>
             {message}
           </AppText>
-          <View style={styles.actions}>
+          <View style={stackActions ? styles.actionsStacked : styles.actionsRow}>
             <AppButton
               label={cancelLabel}
               variant="secondary"
               disabled={loading}
               onPress={onCancel}
-              style={styles.btn}
-              fullWidth={false}
+              style={stackActions ? styles.btnStacked : styles.btnRow}
+              contentStyle={styles.btnContent}
+              fullWidth={stackActions}
             />
             <AppButton
               label={confirmLabel}
               variant={destructive ? 'danger' : 'primary'}
               loading={loading}
               onPress={onConfirm}
-              style={styles.btn}
-              fullWidth={false}
+              style={stackActions ? styles.btnStacked : styles.btnRow}
+              contentStyle={styles.btnContent}
+              fullWidth={stackActions}
             />
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -86,7 +126,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xl,
   },
   backdrop: {
     position: 'absolute',
@@ -103,12 +144,26 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     gap: Spacing.md,
   },
-  actions: {
+  actionsRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: Spacing.md,
     paddingTop: Spacing.sm,
   },
-  btn: {
+  actionsStacked: {
+    flexDirection: 'column-reverse',
+    alignItems: 'stretch',
+    gap: Spacing.sm,
+    paddingTop: Spacing.sm,
+  },
+  btnRow: {
     flex: 1,
+    minWidth: 0,
+  },
+  btnStacked: {
+    alignSelf: 'stretch',
+  },
+  btnContent: {
+    paddingHorizontal: Spacing.sm,
   },
 });

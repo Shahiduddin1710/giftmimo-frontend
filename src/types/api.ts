@@ -34,6 +34,18 @@ export interface FamilyProfile {
   updatedAt: string;
 }
 
+export interface OccasionMoneyPreview {
+  id: string;
+  amountPaise: number;
+  senderName: string;
+  receivedDate: string;
+  familyProfile: {
+    id: string;
+    name: string;
+    type: FamilyProfileType;
+  } | null;
+}
+
 export interface Occasion {
   id: string;
   name: string;
@@ -41,7 +53,16 @@ export interface Occasion {
   icon: string | null;
   notes: string | null;
   giftsCount: number;
+  moneyCount?: number;
+  totalMoneyPaise?: number;
+  familyProfiles?: {
+    id: string;
+    name: string;
+    type: FamilyProfileType;
+  }[];
   coverThumbnailUrl: string | null;
+  giftThumbnails?: string[];
+  recentMoneyGifts?: OccasionMoneyPreview[];
   createdAt: string;
   updatedAt: string;
 }

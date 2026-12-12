@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { GiftCard } from '@/components/ui/GiftCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -9,6 +8,7 @@ import { EmptyState, ErrorState, GiftGridSkeleton } from '@/components/ui/StateV
 import { useInfiniteGiftsQuery } from '@/features/gifts/useGiftQueries';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ApiClientError } from '@/services/apiClient';
+import { safePush } from '@/theme/navigation';
 import { Spacing } from '@/theme/tokens';
 
 export default function SearchScreen() {
@@ -81,7 +81,7 @@ export default function SearchScreen() {
             <GiftCard
               gift={item}
               layout="list"
-              onPress={(g) => router.push(`/gift/${g.id}`)}
+              onPress={(g) => safePush(`/gift/${g.id}`)}
             />
           )}
         />

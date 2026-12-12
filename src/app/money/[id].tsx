@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +11,8 @@ import { AppButton, IconButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { ErrorState } from '@/components/ui/StateViews';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
+import { ErrorState, MoneyDetailSkeleton } from '@/components/ui/StateViews';
 import {
   useInvalidateMoneyData,
   useMoneyDetailQuery,
@@ -20,6 +20,7 @@ import {
 import { ApiClientError } from '@/services/apiClient';
 import { moneyApi } from '@/services/giftmimoApi';
 import { useToastStore } from '@/store/toastStore';
+import { safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Radius, Spacing } from '@/theme/tokens';
 import { formatPaiseToInr } from '@/utils/currency';
@@ -60,9 +61,7 @@ export default function MoneyDetailScreen() {
     return (
       <ScreenContainer>
         <ScreenHeader title="Money gift" bordered />
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        <MoneyDetailSkeleton />
       </ScreenContainer>
     );
   }
@@ -94,7 +93,7 @@ export default function MoneyDetailScreen() {
           <IconButton
             icon="edit"
             accessibilityLabel="Edit money gift"
-            onPress={() => router.push(`/money/edit/${record.id}`)}
+            onPress={() => safePush(`/money/edit/${record.id}`)}
           />
         }
       />
@@ -104,7 +103,7 @@ export default function MoneyDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Amount Hero Card */}
-        <View style={[styles.amountCard, { backgroundColor: theme.primary }]}>
+        <StaggerEntrance index={0} style={[styles.amountCard, { backgroundColor: theme.primary }]}>
           <AppText variant="labelMd" color={theme.onPrimaryMuted}>
             Amount received
           </AppText>
@@ -115,10 +114,11 @@ export default function MoneyDetailScreen() {
             From {record.senderName}
             {record.relationship ? ` (${record.relationship})` : ''}
           </AppText>
-        </View>
+        </StaggerEntrance>
 
         {/* Structured Details */}
-        <View
+        <StaggerEntrance
+          index={1}
           style={[
             styles.attrGrid,
             { backgroundColor: theme.surface, borderColor: theme.border },
@@ -149,7 +149,7 @@ export default function MoneyDetailScreen() {
 
           <Pressable
             disabled={!record.occasion}
-            onPress={() => record.occasion && router.push(`/occasions/${record.occasion.id}`)}
+            onPress={() => record.occasion && safePush(`/occasions/${record.occasion.id}`)}
             style={styles.attrCell}
           >
             <AppText variant="labelSm" color={theme.onSurfaceVariant}>
@@ -171,10 +171,11 @@ export default function MoneyDetailScreen() {
               {formatFriendlyDate(record.receivedDate)}
             </AppText>
           </View>
-        </View>
+        </StaggerEntrance>
 
         {record.notes ? (
-          <View
+          <StaggerEntrance
+            index={2}
             style={[
               styles.notesCard,
               { backgroundColor: theme.warmAccent, borderColor: theme.border },
@@ -184,14 +185,14 @@ export default function MoneyDetailScreen() {
               Notes
             </AppText>
             <AppText variant="bodyLg">{record.notes}</AppText>
-          </View>
+          </StaggerEntrance>
         ) : null}
 
-        <View style={styles.actions}>
+        <StaggerEntrance index={2} style={styles.actions}>
           <AppButton
             label="Edit money record"
             icon="edit"
-            onPress={() => router.push(`/money/edit/${record.id}`)}
+            onPress={() => safePush(`/money/edit/${record.id}`)}
           />
           <AppButton
             label="Delete record"
@@ -199,7 +200,7 @@ export default function MoneyDetailScreen() {
             icon="delete-outline"
             onPress={() => setDeleteOpen(true)}
           />
-        </View>
+        </StaggerEntrance>
       </ScrollView>
 
       <ConfirmDialog

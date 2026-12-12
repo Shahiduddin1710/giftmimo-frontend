@@ -134,7 +134,7 @@ export default function LoginScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <AppInput
                 label="Email address"
-                placeholder="priya.sharma@gmail.com"
+                placeholder="shaho@gmail.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}

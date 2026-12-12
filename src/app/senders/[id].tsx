@@ -14,6 +14,7 @@ import { queryKeys, useInvalidateGiftData } from '@/features/gifts/useGiftQuerie
 import { ApiClientError } from '@/services/apiClient';
 import { sendersApi } from '@/services/giftmimoApi';
 import { useToastStore } from '@/store/toastStore';
+import { safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Spacing } from '@/theme/tokens';
 
@@ -145,12 +146,12 @@ export default function SenderHistoryScreen() {
               title={`No gifts from ${sender.name} yet`}
               message="Gifts tagged with this sender will appear here."
               actionLabel="Add gift"
-              onAction={() => router.push('/gift/capture')}
+              onAction={() => safePush('/gift/capture')}
             />
           }
           renderItem={({ item }) => (
             <View style={styles.gridItem}>
-              <GiftCard gift={item} onPress={(g) => router.push(`/gift/${g.id}`)} />
+              <GiftCard gift={item} onPress={(g) => safePush(`/gift/${g.id}`)} />
             </View>
           )}
         />

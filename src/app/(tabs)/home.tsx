@@ -10,11 +10,13 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppButton, IconButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { GiftCard } from '@/components/ui/GiftCard';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
 import { EmptyState, ErrorState, GiftGridSkeleton } from '@/components/ui/StateViews';
 import {
   useFamilyProfilesQuery,
@@ -24,6 +26,7 @@ import {
 import { useMoneySummaryQuery } from '@/features/money/useMoneyQueries';
 import { ApiClientError } from '@/services/apiClient';
 import { useAuthStore } from '@/store/authStore';
+import { safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Radius, Spacing } from '@/theme/tokens';
 import { formatPaiseToInr } from '@/utils/currency';
@@ -64,10 +67,26 @@ export default function HomeScreen() {
   const recentOccasions = (occasionsQuery.data ?? []).slice(0, 6);
   const profiles = profilesQuery.data ?? [];
 
+  const openSection = (pathname: '/gifts' | '/money' | '/occasions') => {
+    safePush(
+      selectedProfileId
+        ? { pathname, params: { familyProfileId: selectedProfileId } }
+        : pathname
+    );
+  };
+
+  const openCaptureGift = () => {
+    safePush(
+      selectedProfileId
+        ? { pathname: '/gift/capture', params: { familyProfileId: selectedProfileId } }
+        : '/gift/capture'
+    );
+  };
+
   return (
     <ScreenContainer edges={['top']}>
       {/* Top Header */}
-      <View style={[styles.header, { backgroundColor: theme.background }]}>
+      <StaggerEntrance index={0} style={[styles.header, { backgroundColor: theme.background }]}>
         <View style={styles.greetingBlock}>
           <AppText variant="headlineMd" numberOfLines={1}>
             {greeting}
@@ -80,7 +99,7 @@ export default function HomeScreen() {
           <IconButton
             icon="search"
             accessibilityLabel="Search gifts"
-            onPress={() => router.push('/search')}
+            onPress={() => safePush('/search')}
           />
           <Avatar
             name={user?.fullName}
@@ -89,7 +108,7 @@ export default function HomeScreen() {
             onPress={() => router.push('/(tabs)/profile')}
           />
         </View>
-      </View>
+      </StaggerEntrance>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -127,9 +146,12 @@ export default function HomeScreen() {
         ) : null}
 
         {/* Quick Browse Links */}
-        <View style={styles.browseRow}>
-          <Pressable
-            onPress={() => router.push('/(tabs)/gifts')}
+        <StaggerEntrance index={1} style={styles.browseRow}>
+          <AnimatedPressable
+            containerStyle={styles.browsePillWrap}
+            pressScale={0.96}
+            haptic="selection"
+            onPress={() => openSection('/gifts')}
             style={({ pressed }) => [
               styles.browsePill,
               {
@@ -140,9 +162,12 @@ export default function HomeScreen() {
           >
             <MaterialIcons name="card-giftcard" size={18} color={theme.primaryAccent} />
             <AppText variant="labelMd">Gifts</AppText>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(tabs)/money')}
+          </AnimatedPressable>
+          <AnimatedPressable
+            containerStyle={styles.browsePillWrap}
+            pressScale={0.96}
+            haptic="selection"
+            onPress={() => openSection('/money')}
             style={({ pressed }) => [
               styles.browsePill,
               {
@@ -153,9 +178,12 @@ export default function HomeScreen() {
           >
             <MaterialIcons name="currency-rupee" size={18} color={theme.primaryAccent} />
             <AppText variant="labelMd">Money</AppText>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(tabs)/occasions')}
+          </AnimatedPressable>
+          <AnimatedPressable
+            containerStyle={styles.browsePillWrap}
+            pressScale={0.96}
+            haptic="selection"
+            onPress={() => openSection('/occasions')}
             style={({ pressed }) => [
               styles.browsePill,
               {
@@ -166,11 +194,12 @@ export default function HomeScreen() {
           >
             <MaterialIcons name="celebration" size={18} color={theme.primaryAccent} />
             <AppText variant="labelMd">Occasions</AppText>
-          </Pressable>
-        </View>
+          </AnimatedPressable>
+        </StaggerEntrance>
 
         {/* Prominent Quick Add Gift Card */}
-        <View
+        <StaggerEntrance
+          index={2}
           style={[
             styles.quickAddCard,
             {
@@ -192,58 +221,68 @@ export default function HomeScreen() {
             icon="photo-camera"
             fullWidth={false}
             style={styles.quickAddBtn}
-            onPress={() => router.push('/gift/capture')}
+            onPress={openCaptureGift}
           />
-        </View>
+        </StaggerEntrance>
 
         {/* Money Received Summary Card */}
-        <Pressable
-          onPress={() => router.push('/(tabs)/money')}
-          style={({ pressed }) => [
-            styles.moneySummaryCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: pressed ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <View style={[styles.moneyIconBox, { backgroundColor: theme.softLavender }]}>
-            <MaterialIcons name="currency-rupee" size={22} color={theme.primaryAccent} />
-          </View>
-          <View style={styles.moneyCopy}>
-            <AppText variant="labelSm" color={theme.onSurfaceVariant}>
-              {selectedProfileId ? 'Money received (filtered)' : 'Total money received'}
-            </AppText>
-            <AppText variant="titleLg" color={theme.primaryAccent} tabularNums>
-              {moneySummaryQuery.isLoading
-                ? '₹0'
-                : formatPaiseToInr(
-                    selectedProfileId
-                      ? (moneySummaryQuery.data?.filteredTotalPaise ?? 0)
-                      : (moneySummaryQuery.data?.totalPaise ?? 0)
-                  )}
-            </AppText>
-          </View>
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation();
-              router.push('/money/add');
-            }}
-            style={[styles.moneyAddPill, { backgroundColor: theme.softLavender }]}
+        <StaggerEntrance index={3}>
+          <AnimatedPressable
+            pressScale={0.975}
+            haptic="selection"
+            onPress={() => openSection('/money')}
+            style={({ pressed }) => [
+              styles.moneySummaryCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: pressed ? theme.primary : theme.border,
+              },
+            ]}
           >
-            <MaterialIcons name="add" size={18} color={theme.primaryAccent} />
-            <AppText variant="labelMd" color={theme.primaryAccent}>
-              Add
-            </AppText>
-          </Pressable>
-        </Pressable>
+            <View style={[styles.moneyIconBox, { backgroundColor: theme.softLavender }]}>
+              <MaterialIcons name="currency-rupee" size={22} color={theme.primaryAccent} />
+            </View>
+            <View style={styles.moneyCopy}>
+              <AppText variant="labelSm" color={theme.onSurfaceVariant}>
+                {selectedProfileId ? 'Money received (filtered)' : 'Total money received'}
+              </AppText>
+              <AppText variant="titleLg" color={theme.primaryAccent} tabularNums>
+                {moneySummaryQuery.isLoading
+                  ? '₹0'
+                  : formatPaiseToInr(
+                      selectedProfileId
+                        ? (moneySummaryQuery.data?.filteredTotalPaise ?? 0)
+                        : (moneySummaryQuery.data?.totalPaise ?? 0)
+                    )}
+              </AppText>
+            </View>
+            <AnimatedPressable
+              pressScale={0.95}
+              haptic="selection"
+              onPress={(e) => {
+                e.stopPropagation();
+                safePush(
+                  selectedProfileId
+                    ? { pathname: '/money/add', params: { familyProfileId: selectedProfileId } }
+                    : '/money/add'
+                );
+              }}
+              style={[styles.moneyAddPill, { backgroundColor: theme.softLavender }]}
+            >
+              <MaterialIcons name="add" size={18} color={theme.primaryAccent} />
+              <AppText variant="labelMd" color={theme.primaryAccent}>
+                Add
+              </AppText>
+            </AnimatedPressable>
+          </AnimatedPressable>
+        </StaggerEntrance>
 
         {/* Recent Gifts Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <AppText variant="titleLg">Recent gifts</AppText>
             <Pressable
-              onPress={() => router.push('/(tabs)/gifts')}
+              onPress={() => openSection('/gifts')}
               style={styles.viewAllBtn}
             >
               <AppText variant="labelMd" color={theme.primaryAccent}>
@@ -269,7 +308,7 @@ export default function HomeScreen() {
               title={selectedProfileId ? 'No gifts for this profile yet' : 'Your gift journal is ready'}
               message="Capture your first gift photo and note who gave it. It takes just a few seconds."
               actionLabel="Add first gift"
-              onAction={() => router.push('/gift/capture')}
+              onAction={openCaptureGift}
             />
           ) : (
             <View style={styles.grid}>
@@ -278,7 +317,7 @@ export default function HomeScreen() {
                   <GiftCard
                     gift={gift}
                     compactDate
-                    onPress={(item) => router.push(`/gift/${item.id}`)}
+                    onPress={(item) => safePush(`/gift/${item.id}`)}
                   />
                 </View>
               ))}
@@ -291,7 +330,7 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <AppText variant="titleLg">Recent occasions</AppText>
             <Pressable
-              onPress={() => router.push('/(tabs)/occasions')}
+              onPress={() => openSection('/occasions')}
               style={styles.viewAllBtn}
             >
               <AppText variant="labelMd" color={theme.primaryAccent}>
@@ -307,9 +346,10 @@ export default function HomeScreen() {
               contentContainerStyle={styles.occasionsRow}
             >
               {recentOccasions.map((occ) => (
-                <Pressable
+                <AnimatedPressable
                   key={occ.id}
-                  onPress={() => router.push(`/occasions/${occ.id}`)}
+                  pressScale={0.97}
+                  onPress={() => safePush(`/occasions/${occ.id}`)}
                   style={({ pressed }) => [
                     styles.occasionCard,
                     {
@@ -354,7 +394,7 @@ export default function HomeScreen() {
                       {occ.date ? ` · ${formatFriendlyDate(occ.date, false)}` : ''}
                     </AppText>
                   </View>
-                </Pressable>
+                </AnimatedPressable>
               ))}
             </ScrollView>
           ) : (
@@ -363,7 +403,7 @@ export default function HomeScreen() {
               title="Organize by occasion"
               message="Group gifts and memories by birthdays, Eid, Diwali, or naming ceremonies."
               actionLabel="Browse occasions"
-              onAction={() => router.push('/(tabs)/occasions')}
+              onAction={() => openSection('/occasions')}
             />
           )}
         </View>
@@ -404,8 +444,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.sm,
   },
-  browsePill: {
+  browsePillWrap: {
     flex: 1,
+  },
+  browsePill: {
     minHeight: 44,
     borderRadius: Radius.default,
     borderWidth: 1,

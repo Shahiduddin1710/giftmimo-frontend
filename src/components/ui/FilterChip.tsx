@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { ComponentDimensions, Radius, Spacing } from '@/theme/tokens';
+import { AnimatedPressable } from './AnimatedPressable';
 import { AppText } from './AppText';
 
 interface FilterChipProps {
@@ -23,9 +24,12 @@ export function FilterChip({
   const theme = useAppTheme();
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      pressScale={0.96}
+      pressOpacity={0.92}
+      haptic="selection"
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
@@ -52,7 +56,7 @@ export function FilterChip({
       >
         {label}
       </AppText>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

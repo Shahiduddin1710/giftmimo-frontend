@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Platform,
   Pressable,
   StyleSheet,
@@ -17,7 +16,7 @@ import { AppInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { ErrorState } from '@/components/ui/StateViews';
+import { ErrorState, FormSkeleton } from '@/components/ui/StateViews';
 import {
   useFamilyProfilesQuery,
   useGiftDetailQuery,
@@ -138,7 +137,7 @@ function EditGiftForm({ gift }: { gift: Gift }) {
 
       <AppInput
         label="Gifted by (optional)"
-        placeholder="e.g. Nani, Rahul Uncle"
+        placeholder="e.g. Shahid Mama"
         value={senderName}
         onChangeText={setSenderName}
         returnKeyType="next"
@@ -251,16 +250,13 @@ function EditGiftForm({ gift }: { gift: Gift }) {
 }
 
 export default function EditGiftScreen() {
-  const theme = useAppTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const giftQuery = useGiftDetailQuery(id || '');
 
   return (
     <KeyboardAwareScreen header={<ScreenHeader title="Edit gift" bordered />}>
       {giftQuery.isLoading ? (
-        <View style={styles.loaderWrap}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        <FormSkeleton />
       ) : giftQuery.isError || !giftQuery.data ? (
         <ErrorState
           message="Could not load gift details."

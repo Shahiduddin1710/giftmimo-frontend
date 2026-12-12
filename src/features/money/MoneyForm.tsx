@@ -91,12 +91,12 @@ export function MoneyForm({
 
   const isDirty = Boolean(
     amountText !== (initialValues?.amountText ?? '') ||
-      senderName !== (initialValues?.senderName ?? '') ||
-      relationship !== (initialValues?.relationship ?? '') ||
-      familyProfileId !== (initialValues?.familyProfileId ?? null) ||
-      customRecipient.trim() !== '' ||
-      occasionName !== (initialValues?.occasionName ?? '') ||
-      notes !== (initialValues?.notes ?? '')
+    senderName !== (initialValues?.senderName ?? '') ||
+    relationship !== (initialValues?.relationship ?? '') ||
+    familyProfileId !== (initialValues?.familyProfileId ?? null) ||
+    customRecipient.trim() !== '' ||
+    occasionName !== (initialValues?.occasionName ?? '') ||
+    notes !== (initialValues?.notes ?? '')
   );
 
   const handleAmountChange = (raw: string) => {
@@ -211,7 +211,7 @@ export function MoneyForm({
           <AppInput
             ref={senderRef}
             label="Received from *"
-            placeholder="e.g. Nani, Imran Uncle, Friend"
+            placeholder="e.g. Nana, Nani"
             value={senderName}
             onChangeText={(text) => {
               setSenderName(text);
@@ -266,7 +266,7 @@ export function MoneyForm({
               placeholder={
                 profiles.length > 0
                   ? 'Or type a child or family member name (optional)'
-                  : 'e.g. Aarav, Zoya, or Family (optional)'
+                  : 'e.g. Zaid, or Family (optional)'
               }
               value={customRecipient}
               onChangeText={setCustomRecipient}

@@ -7,7 +7,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -44,6 +44,11 @@ const CATEGORIES = [
 
 export default function AddGiftScreen() {
   const theme = useAppTheme();
+  const params = useLocalSearchParams<{
+    familyProfileId?: string;
+    returnTo?: string;
+    occasionName?: string;
+  }>();
   const selectedImage = useGiftDraftStore((s) => s.selectedImage);
   const clearSelectedImage = useGiftDraftStore((s) => s.clearSelectedImage);
   const invalidateAll = useInvalidateGiftData();
@@ -55,12 +60,14 @@ export default function AddGiftScreen() {
 
   const [senderName, setSenderName] = useState('');
   const [title, setTitle] = useState('');
-  const [occasionName, setOccasionName] = useState('');
+  const [occasionName, setOccasionName] = useState(params.occasionName || '');
   const [receivedDate, setReceivedDate] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const [moreExpanded, setMoreExpanded] = useState(false);
-  const [familyProfileId, setFamilyProfileId] = useState<string | null>(null);
+  const [moreExpanded, setMoreExpanded] = useState(Boolean(params.familyProfileId));
+  const [familyProfileId, setFamilyProfileId] = useState<string | null>(
+    params.familyProfileId || null
+  );
   const [category, setCategory] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
 
@@ -141,7 +148,11 @@ export default function AddGiftScreen() {
       invalidateAll();
       clearSelectedImage();
       showToast('Gift memory saved.', 'success');
-      router.replace(`/gift/${res.data.gift.id}`);
+      if (params.returnTo === 'gifts' || params.returnTo === 'occasion') {
+        router.back();
+      } else {
+        router.replace(`/gift/${res.data.gift.id}`);
+      }
     } catch (err) {
       if (err instanceof ApiClientError && err.code === 'CANCELLED') {
         showToast('Upload cancelled.', 'info');
@@ -275,7 +286,7 @@ export default function AddGiftScreen() {
           <View style={styles.fieldBlock}>
             <AppInput
               label="Gifted by (optional)"
-              placeholder="e.g. Nani, Rahul Uncle"
+              placeholder="e.g. Shahid Mama"
               value={senderName}
               onChangeText={setSenderName}
               returnKeyType="next"

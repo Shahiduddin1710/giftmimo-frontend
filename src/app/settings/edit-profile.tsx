@@ -8,6 +8,7 @@ import { AppInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
 import { useInvalidateGiftData } from '@/features/gifts/useGiftQueries';
 import { ApiClientError } from '@/services/apiClient';
 import { LocalImageAsset, usersApi } from '@/services/giftmimoApi';
@@ -94,8 +95,14 @@ export default function EditProfileScreen() {
     : newAvatar?.uri || user?.avatarUrl;
 
   return (
-    <KeyboardAwareScreen header={<ScreenHeader title="Edit profile" bordered />}>
-      <View style={styles.main}>
+    <KeyboardAwareScreen
+      header={
+        <StaggerEntrance index={0}>
+          <ScreenHeader title="Edit profile" bordered />
+        </StaggerEntrance>
+      }
+    >
+      <StaggerEntrance index={1} style={styles.main}>
         <View style={styles.avatarBlock}>
           <Avatar
             name={fullName || user?.fullName}
@@ -146,7 +153,7 @@ export default function EditProfileScreen() {
           loading={saving}
           onPress={handleSave}
         />
-      </View>
+      </StaggerEntrance>
     </KeyboardAwareScreen>
   );
 }

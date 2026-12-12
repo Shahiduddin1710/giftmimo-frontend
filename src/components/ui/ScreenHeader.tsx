@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { safeBack } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
-import { Spacing } from '@/theme/tokens';
+import { ComponentDimensions, Spacing } from '@/theme/tokens';
 import { IconButton } from './AppButton';
 import { AppText } from './AppText';
 
@@ -41,7 +41,7 @@ export function ScreenHeader({
           <IconButton
             icon="arrow-back"
             accessibilityLabel="Go back"
-            onPress={onBack ?? (() => router.back())}
+            onPress={onBack ?? (() => safeBack())}
           />
         ) : null}
         {title ? (
@@ -65,6 +65,7 @@ export function ScreenHeader({
 
 const styles = StyleSheet.create({
   container: {
+    minHeight: ComponentDimensions.headerIconSize + Spacing.sm + Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

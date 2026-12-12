@@ -8,6 +8,7 @@ import { PasswordInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
 import { ApiClientError } from '@/services/apiClient';
 import { usersApi } from '@/services/giftmimoApi';
 import { useAuthStore } from '@/store/authStore';
@@ -71,10 +72,17 @@ export default function AccountSettingsScreen() {
   };
 
   return (
-    <KeyboardAwareScreen header={<ScreenHeader title="Account settings" bordered />}>
+    <KeyboardAwareScreen
+      header={
+        <StaggerEntrance index={0}>
+          <ScreenHeader title="Account settings" bordered />
+        </StaggerEntrance>
+      }
+    >
       <View style={styles.main}>
         {/* Verified Email Status */}
-        <View
+        <StaggerEntrance
+          index={1}
           style={[
             styles.card,
             { backgroundColor: theme.surface, borderColor: theme.border },
@@ -89,7 +97,7 @@ export default function AccountSettingsScreen() {
               </AppText>
             </View>
           </View>
-        </View>
+        </StaggerEntrance>
 
         {/* Change Password */}
         {user?.hasPassword ? (
@@ -162,7 +170,7 @@ export default function AccountSettingsScreen() {
         visible={deleteDialogOpen}
         title="Permanently delete account?"
         message="All of your gift memories and photos will be erased permanently and cannot be recovered."
-        confirmLabel="Delete permanently"
+        confirmLabel="Delete"
         destructive
         loading={deleting}
         onConfirm={handleDeleteAccount}

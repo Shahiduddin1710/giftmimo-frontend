@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { MaterialIcons } from '@expo/vector-icons';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppText } from '@/components/ui/AppText';
 import { ThemePreference, useAppTheme, useThemePreference } from '@/theme/ThemeContext';
 import { Radius, Spacing } from '@/theme/tokens';
@@ -68,10 +69,12 @@ export function AppearanceSelector() {
             {index > 0 ? (
               <View style={[styles.divider, { backgroundColor: theme.border }]} />
             ) : null}
-            <Pressable
+            <AnimatedPressable
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               accessibilityLabel={`${option.label}, ${subtitle}`}
+              pressScale={0.985}
+              pressOpacity={0.94}
               onPress={() => handleSelect(option.value)}
               style={({ pressed }) => [
                 styles.row,
@@ -114,7 +117,7 @@ export function AppearanceSelector() {
               {isSelected ? (
                 <MaterialIcons name="check" size={22} color={theme.primaryAccent} />
               ) : null}
-            </Pressable>
+            </AnimatedPressable>
           </React.Fragment>
         );
       })}

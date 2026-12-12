@@ -1,9 +1,9 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { ErrorState } from '@/components/ui/StateViews';
+import { ErrorState, MoneyDetailSkeleton } from '@/components/ui/StateViews';
 import { MoneyForm } from '@/features/money/MoneyForm';
 import {
   useInvalidateMoneyData,
@@ -12,12 +12,10 @@ import {
 import { ApiClientError } from '@/services/apiClient';
 import { moneyApi, MoneyMutationPayload } from '@/services/giftmimoApi';
 import { useToastStore } from '@/store/toastStore';
-import { useAppTheme } from '@/theme/ThemeContext';
 import { Spacing } from '@/theme/tokens';
 import { paiseToEditableRupees } from '@/utils/currency';
 
 export default function EditMoneyScreen() {
-  const theme = useAppTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const detailQuery = useMoneyDetailQuery(id ?? '');
   const invalidateMoney = useInvalidateMoneyData();
@@ -27,9 +25,7 @@ export default function EditMoneyScreen() {
     return (
       <ScreenContainer>
         <ScreenHeader title="Edit money" bordered />
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        <MoneyDetailSkeleton />
       </ScreenContainer>
     );
   }

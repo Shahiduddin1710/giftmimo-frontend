@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { InfiniteData, QueryClient, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { moneyApi, MoneyQueryParams } from '@/services/giftmimoApi';
 import { queryKeys } from '@/features/gifts/useGiftQueries';
+import { MoneyGift } from '@/types/api';
 
 export const moneyQueryKeys = {
   all: ['money'] as const,
@@ -44,11 +45,46 @@ export function useInfiniteMoneyQuery(params: Omit<MoneyQueryParams, 'page'>) {
   });
 }
 
+function findCachedMoneyGift(
+  qc: QueryClient,
+  id: string
+): { record: MoneyGift; updatedAt: number } | undefined {
+  if (!id) return undefined;
+
+  const listEntries = qc.getQueriesData<
+    InfiniteData<{ data: MoneyGift[] }> | { data: MoneyGift[] }
+  >({ queryKey: ['money', 'list'] });
+
+  for (const [key, entry] of listEntries) {
+    if (!entry) continue;
+    const items =
+      'pages' in entry
+        ? entry.pages.flatMap((p) => p.data)
+        : Array.isArray(entry.data)
+          ? entry.data
+          : [];
+    const match = items.find((m) => m.id === id);
+    if (match) {
+      return {
+        record: match,
+        updatedAt: qc.getQueryState(key)?.dataUpdatedAt ?? Date.now(),
+      };
+    }
+  }
+
+  return undefined;
+}
+
 export function useMoneyDetailQuery(id: string) {
+  const qc = useQueryClient();
+  const cached = findCachedMoneyGift(qc, id);
+
   return useQuery({
     queryKey: moneyQueryKeys.detail(id),
     queryFn: async () => (await moneyApi.getById(id)).data.moneyGift,
     enabled: Boolean(id),
+    initialData: cached?.record,
+    initialDataUpdatedAt: cached?.updatedAt,
   });
 }
 

@@ -71,14 +71,14 @@ export default function InitialSetupScreen() {
 
       const trimmedFullName = fullName.trim();
       const updatedRes = await usersApi.updateMe({
-        ...( !skip && trimmedFullName ? { fullName: trimmedFullName } : {} ),
+        ...(!skip && trimmedFullName ? { fullName: trimmedFullName } : {}),
         onboardingCompleted: true,
       });
 
       if (!skip && profileName.trim()) {
         await familyApi
           .create({ name: profileName.trim(), type: profileType })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       setUser(updatedRes.data.user);
@@ -130,7 +130,7 @@ export default function InitialSetupScreen() {
 
         <AppInput
           label="Your full name"
-          placeholder="e.g. Priya Sharma"
+          placeholder="e.g. Shaho"
           value={fullName}
           onChangeText={setFullName}
           returnKeyType="next"
@@ -140,7 +140,7 @@ export default function InitialSetupScreen() {
         <AppInput
           ref={profileInputRef}
           label="Family or child profile (optional)"
-          placeholder="e.g. Aarav, Anaya, or Family"
+          placeholder="e.g. Aarfa, or Family"
           value={profileName}
           onChangeText={setProfileName}
           returnKeyType="done"

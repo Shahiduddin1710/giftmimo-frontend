@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
@@ -10,7 +11,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
+import { CardListSkeleton, EmptyState, ErrorState } from '@/components/ui/StateViews';
 import {
   useFamilyProfilesQuery,
   useInvalidateGiftData,
@@ -106,21 +108,27 @@ export default function FamilyProfilesScreen() {
 
   return (
     <ScreenContainer>
-      <ScreenHeader
-        title="Family profiles"
-        bordered
-        rightSlot={
-          <AppButton
-            label="Add"
-            icon="add"
-            fullWidth={false}
-            style={{ paddingHorizontal: Spacing.md }}
-            onPress={openCreate}
-          />
-        }
-      />
+      <StaggerEntrance index={0}>
+        <ScreenHeader
+          title="Family profiles"
+          bordered
+          rightSlot={
+            <AppButton
+              label="Add"
+              icon="add"
+              fullWidth={false}
+              style={{ paddingHorizontal: Spacing.md }}
+              onPress={openCreate}
+            />
+          }
+        />
+      </StaggerEntrance>
 
-      {profilesQuery.isError ? (
+      {profilesQuery.isLoading ? (
+        <View style={styles.padded}>
+          <CardListSkeleton count={4} />
+        </View>
+      ) : profilesQuery.isError ? (
         <View style={styles.padded}>
           <ErrorState
             message="Could not load family profiles."
@@ -166,20 +174,24 @@ export default function FamilyProfilesScreen() {
                   {item.giftsCount} {item.giftsCount === 1 ? 'gift' : 'gifts'}
                 </AppText>
               </View>
-              <Pressable
+              <AnimatedPressable
                 accessibilityLabel={`Edit ${item.name}`}
+                pressScale={0.92}
+                haptic="selection"
                 onPress={() => openEdit(item)}
                 style={styles.iconAction}
               >
                 <MaterialIcons name="edit" size={20} color={theme.onSurfaceVariant} />
-              </Pressable>
-              <Pressable
+              </AnimatedPressable>
+              <AnimatedPressable
                 accessibilityLabel={`Delete ${item.name}`}
+                pressScale={0.92}
+                haptic="selection"
                 onPress={() => setDeleteTarget(item)}
                 style={styles.iconAction}
               >
                 <MaterialIcons name="delete-outline" size={20} color={theme.error} />
-              </Pressable>
+              </AnimatedPressable>
             </View>
           )}
         />
@@ -192,7 +204,7 @@ export default function FamilyProfilesScreen() {
       >
         <AppInput
           label="Name"
-          placeholder="e.g. Aarav, Anaya, or Family"
+          placeholder="e.g. Zain or Family"
           value={name}
           onChangeText={setName}
         />

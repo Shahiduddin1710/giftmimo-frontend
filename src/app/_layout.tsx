@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AppThemeProvider, useAppTheme, useThemePreference } from '@/theme/ThemeContext';
+import { useStackTransitionOptions } from '@/theme/navigation';
 import { BrandColors } from '@/theme/tokens';
 import { queryClient } from '@/services/queryClient';
 import { useAuthStore } from '@/store/authStore';
@@ -26,6 +27,12 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function AuthNavigationGate() {
   const theme = useAppTheme();
   const { isHydrated: isThemeHydrated } = useThemePreference();
+  const {
+    stackScreenOptions,
+    rootFadeOptions,
+    modalOptions,
+    pushReplaceOptions,
+  } = useStackTransitionOptions();
   const segments = useSegments();
   const status = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
@@ -41,9 +48,14 @@ function AuthNavigationGate() {
     const firstSegment = segments[0];
     const inAuthGroup = firstSegment === '(auth)';
     const authLeaf = (segments as string[])[1];
+    const isPublicRoute = (firstSegment as string) === 'legal';
 
     if (firstSegment && (firstSegment as string) !== 'index') {
       SplashScreen.hideAsync().catch(() => {});
+    }
+
+    if (isPublicRoute) {
+      return;
     }
 
     if (status === 'unauthenticated') {
@@ -104,13 +116,7 @@ function AuthNavigationGate() {
   return (
     <View style={{ flex: 1, backgroundColor: rootBackground }}>
       <StatusBar style={onSplashRoute ? 'light' : theme.mode === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.background },
-          animation: 'slide_from_right',
-        }}
-      >
+      <Stack screenOptions={stackScreenOptions}>
         <Stack.Screen
           name="index"
           options={{
@@ -118,28 +124,29 @@ function AuthNavigationGate() {
             contentStyle: { backgroundColor: BrandColors.splashBackground },
           }}
         />
-        <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-        <Stack.Screen
-          name="gift/capture"
-          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-        />
-        <Stack.Screen name="gift/add" />
+        <Stack.Screen name="(auth)" options={rootFadeOptions} />
+        <Stack.Screen name="(tabs)" options={rootFadeOptions} />
+        <Stack.Screen name="gifts/index" />
+        <Stack.Screen name="gift/capture" options={modalOptions} />
+        <Stack.Screen name="gift/add" options={pushReplaceOptions} />
         <Stack.Screen name="gift/[id]" />
         <Stack.Screen name="gift/edit/[id]" />
+        <Stack.Screen name="money/index" />
         <Stack.Screen name="money/add" />
         <Stack.Screen name="money/[id]" />
         <Stack.Screen name="money/edit/[id]" />
         <Stack.Screen name="search" />
+        <Stack.Screen name="occasions/index" />
         <Stack.Screen name="occasions/[id]" />
-        <Stack.Screen name="occasions/manage" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="occasions/manage" options={modalOptions} />
         <Stack.Screen name="family/index" />
         <Stack.Screen name="senders/index" />
         <Stack.Screen name="senders/[id]" />
         <Stack.Screen name="settings/edit-profile" />
+        <Stack.Screen name="settings/appearance" />
         <Stack.Screen name="settings/account" />
-        <Stack.Screen name="settings/privacy" />
         <Stack.Screen name="settings/help" />
+        <Stack.Screen name="legal" />
       </Stack>
       <ToastBanner />
     </View>

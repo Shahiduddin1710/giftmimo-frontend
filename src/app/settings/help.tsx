@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppText } from '@/components/ui/AppText';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Radius, Spacing } from '@/theme/tokens';
 
@@ -34,13 +36,16 @@ export default function HelpSupportScreen() {
 
   return (
     <ScreenContainer>
-      <ScreenHeader title="Help & Support" bordered />
+      <StaggerEntrance index={0}>
+        <ScreenHeader title="Help & Support" bordered />
+      </StaggerEntrance>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View
+        <StaggerEntrance
+          index={1}
           style={[
             styles.banner,
             { backgroundColor: theme.warmAccent, borderColor: theme.border },
@@ -50,9 +55,9 @@ export default function HelpSupportScreen() {
           <AppText variant="bodyMd" color={theme.onSurfaceVariant}>
             Designed to help families keep track of cherished gifts across birthdays, naming ceremonies, weddings, and festivals.
           </AppText>
-        </View>
+        </StaggerEntrance>
 
-        <View style={styles.section}>
+        <StaggerEntrance index={2} style={styles.section}>
           <AppText variant="labelMd" color={theme.onSurfaceVariant}>
             Common questions
           </AppText>
@@ -60,12 +65,17 @@ export default function HelpSupportScreen() {
           {FAQS.map((item, idx) => {
             const expanded = openIdx === idx;
             return (
-              <Pressable
+              <AnimatedPressable
                 key={item.q}
+                pressScale={0.98}
+                haptic="selection"
                 onPress={() => setOpenIdx(expanded ? null : idx)}
-                style={[
+                style={({ pressed }) => [
                   styles.faqCard,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
+                  {
+                    backgroundColor: pressed ? theme.surfaceVariant : theme.surface,
+                    borderColor: theme.border,
+                  },
                 ]}
               >
                 <View style={styles.faqHeader}>
@@ -83,10 +93,10 @@ export default function HelpSupportScreen() {
                     {item.a}
                   </AppText>
                 ) : null}
-              </Pressable>
+              </AnimatedPressable>
             );
           })}
-        </View>
+        </StaggerEntrance>
 
         <AppText
           variant="labelSm"

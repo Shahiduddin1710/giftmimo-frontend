@@ -119,7 +119,7 @@ export const authApi = {
 
   forgotPassword(email: string) {
     return apiRequest<
-      SuccessEnvelope<{ emailSent: boolean; emailConfigured: boolean }>
+      SuccessEnvelope<{ retryAfterSeconds: number; emailConfigured: boolean }>
     >('/auth/forgot-password', {
       method: 'POST',
       body: { email },
@@ -127,7 +127,17 @@ export const authApi = {
     });
   },
 
-  resetPassword(payload: { token: string; newPassword: string }) {
+  verifyResetOtp(payload: { email: string; otp: string }) {
+    return apiRequest<
+      SuccessEnvelope<{ resetToken: string; expiresInSeconds: number }>
+    >('/auth/verify-reset-otp', {
+      method: 'POST',
+      body: payload,
+      auth: false,
+    });
+  },
+
+  resetPassword(payload: { resetToken: string; newPassword: string }) {
     return apiRequest<SuccessEnvelope<{ reset: boolean }>>('/auth/reset-password', {
       method: 'POST',
       body: payload,
@@ -204,9 +214,37 @@ export const familyApi = {
   },
 };
 
+export interface OccasionsQueryParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  familyProfileId?: string;
+  hasGifts?: 'true' | 'false';
+  hasMoney?: 'true' | 'false';
+  fromDate?: string;
+  toDate?: string;
+  sort?: 'newest' | 'oldest' | 'name_asc' | 'most_gifts' | 'highest_money';
+}
+
 export const occasionsApi = {
-  list() {
-    return apiRequest<SuccessEnvelope<{ occasions: Occasion[] }>>('/occasions');
+  list(params: OccasionsQueryParams = {}, signal?: AbortSignal) {
+    const search = new URLSearchParams();
+    if (params.page) search.set('page', String(params.page));
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.q) search.set('q', params.q);
+    if (params.familyProfileId) search.set('familyProfileId', params.familyProfileId);
+    if (params.hasGifts) search.set('hasGifts', params.hasGifts);
+    if (params.hasMoney) search.set('hasMoney', params.hasMoney);
+    if (params.fromDate) search.set('fromDate', params.fromDate);
+    if (params.toDate) search.set('toDate', params.toDate);
+    if (params.sort) search.set('sort', params.sort);
+    const qs = search.toString();
+    return apiRequest<
+      SuccessEnvelope<{
+        occasions: Occasion[];
+        pagination?: PaginationMeta;
+      }>
+    >(`/occasions${qs ? `?${qs}` : ''}`, { signal });
   },
 
   getById(id: string, page = 1, limit = 20) {
@@ -214,6 +252,7 @@ export const occasionsApi = {
       SuccessEnvelope<{
         occasion: Occasion;
         gifts: Gift[];
+        moneyGifts: MoneyGift[];
         pagination: PaginationMeta;
       }>
     >(`/occasions/${id}?page=${page}&limit=${limit}`);

@@ -1,26 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
 import { KeyboardAwareScreen } from '@/components/layout/KeyboardAwareScreen';
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { AppText } from '@/components/ui/AppText';
 import { BrandLogo } from '@/components/ui/BrandLogo';
-import { OtpInputGrid } from '@/components/ui/OtpInputGrid';
+import { OtpVerificationView } from '@/components/ui/OtpVerificationView';
 import { ApiClientError } from '@/services/apiClient';
 import { authApi } from '@/services/giftmimoApi';
 import { useAuthStore } from '@/store/authStore';
 import { useToastStore } from '@/store/toastStore';
 import { useAppTheme } from '@/theme/ThemeContext';
-import { Radius, Spacing } from '@/theme/tokens';
-
-function formatCooldown(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
+import { Spacing } from '@/theme/tokens';
 
 function getSecondsLeft(resendAvailableAt: number): number {
   return Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000));
@@ -36,6 +29,7 @@ export default function EmailVerificationScreen() {
 
   const [otp, setOtp] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -60,11 +54,12 @@ export default function EmailVerificationScreen() {
 
   const email = pending?.email || '';
 
-  const handleVerify = async (codeOverride?: string) => {
-    const code = (codeOverride ?? otp).trim();
+  const handleVerify = async () => {
+    const code = otp.trim();
     if (!email || code.length !== 6 || verifying) return;
 
     setErrorMessage(null);
+    setSuccessMessage(null);
     setVerifying(true);
     try {
       const res = await authApi.verifyEmail({ email, otp: code });
@@ -79,7 +74,9 @@ export default function EmailVerificationScreen() {
       setErrorMessage(msg);
       if (
         err instanceof ApiClientError &&
-        (err.code === 'OTP_MAX_ATTEMPTS' || err.code === 'OTP_EXPIRED')
+        (err.code === 'OTP_MAX_ATTEMPTS' ||
+          err.code === 'OTP_EXPIRED' ||
+          err.code === 'OTP_INVALID_OR_EXPIRED')
       ) {
         setOtp('');
       }
@@ -92,6 +89,7 @@ export default function EmailVerificationScreen() {
     if (!email || secondsLeft > 0 || resending) return;
 
     setErrorMessage(null);
+    setSuccessMessage(null);
     setResending(true);
     try {
       const res = await authApi.resendVerification(email);
@@ -109,14 +107,16 @@ export default function EmailVerificationScreen() {
         );
       } else {
         setOtp('');
-        showToast('A fresh 6-digit code has been sent.', 'success');
+        setSuccessMessage('A fresh 6-digit verification code has been sent.');
       }
     } catch (err) {
       if (err instanceof ApiClientError && err.code === 'OTP_COOLDOWN') {
         const details =
           err.details && !Array.isArray(err.details) ? err.details : {};
         const retry =
-          typeof details.retryAfterSeconds === 'number' ? details.retryAfterSeconds : 60;
+          typeof details.retryAfterSeconds === 'number'
+            ? details.retryAfterSeconds
+            : 60;
         await startPendingVerification({
           email,
           verificationToken: pending?.verificationToken || '',
@@ -164,7 +164,7 @@ export default function EmailVerificationScreen() {
       setChangeEmailOpen(false);
 
       if (res.data.emailVerificationSent) {
-        showToast(`Verification code sent to ${res.data.email}.`, 'success');
+        setSuccessMessage(`Verification code sent to ${res.data.email}.`);
       } else {
         showToast(
           'Email updated, but we could not send the code. Tap Resend code to try again.',
@@ -195,128 +195,52 @@ export default function EmailVerificationScreen() {
       }
       contentContainerStyle={styles.content}
     >
-      <View style={styles.main}>
-        <View
-          style={[
-            styles.iconCircle,
-            { backgroundColor: theme.softLavender, borderColor: theme.border },
-          ]}
-        >
-          <MaterialIcons name="mark-email-unread" size={38} color={theme.primaryAccent} />
-        </View>
+      <OtpVerificationView
+        icon="mark-email-unread"
+        title="Verify your email"
+        subtitle="Enter the 6-digit verification code sent to your email address."
+        email={email}
+        otp={otp}
+        onChangeOtp={(next) => {
+          setOtp(next);
+          if (errorMessage) setErrorMessage(null);
+          if (successMessage) setSuccessMessage(null);
+        }}
+        errorMessage={errorMessage}
+        successMessage={successMessage}
+        verifying={verifying}
+        resending={resending}
+        secondsLeft={secondsLeft}
+        verifyLabel="Verify Email"
+        verifyingLabel="Verifying..."
+        onVerify={() => void handleVerify()}
+        onResend={() => void handleResend()}
+        footerSlot={
+          <>
+            {pending?.verificationToken ? (
+              <AppButton
+                label="Change email"
+                variant="ghost"
+                fullWidth={false}
+                disabled={verifying || resending}
+                onPress={() => {
+                  setNewEmail(email);
+                  setChangeEmailError(null);
+                  setChangeEmailOpen(true);
+                }}
+              />
+            ) : null}
 
-        <View style={styles.headerCopy}>
-          <AppText variant="headlineLg" style={styles.centered}>
-            Verify your email
-          </AppText>
-          <AppText
-            variant="bodyLg"
-            color={theme.onSurfaceVariant}
-            style={styles.centered}
-          >
-            Enter the 6-digit verification code sent to your email address.
-          </AppText>
-          {email ? (
-            <View
-              style={[
-                styles.emailPill,
-                { backgroundColor: theme.warmAccent, borderColor: theme.border },
-              ]}
-            >
-              <AppText variant="labelLg" color={theme.onWarmAccent} numberOfLines={1}>
-                {email}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-
-        {errorMessage ? (
-          <View
-            accessibilityRole="alert"
-            style={[
-              styles.errorBanner,
-              { backgroundColor: theme.surface, borderColor: theme.error },
-            ]}
-          >
-            <MaterialIcons name="error-outline" size={20} color={theme.error} />
-            <AppText variant="bodyMd" color={theme.error} style={{ flex: 1 }}>
-              {errorMessage}
-            </AppText>
-          </View>
-        ) : null}
-
-        <OtpInputGrid
-          value={otp}
-          onChange={(next) => {
-            setOtp(next);
-            if (errorMessage) setErrorMessage(null);
-          }}
-          hasError={Boolean(errorMessage)}
-          disabled={verifying}
-        />
-
-        <View style={styles.actionsBlock}>
-          <AppButton
-            label={verifying ? 'Verifying...' : 'Verify Email'}
-            loading={verifying}
-            disabled={otp.length !== 6 || verifying}
-            onPress={() => void handleVerify()}
-          />
-
-          <View style={styles.resendRow}>
-            <AppText variant="bodyMd" color={theme.onSurfaceVariant}>
-              Didn’t receive the code?
-            </AppText>
-            {secondsLeft > 0 ? (
-              <AppText
-                variant="labelMd"
-                color={theme.onSurfaceVariant}
-                tabularNums
-              >
-                Resend code in {formatCooldown(secondsLeft)}
-              </AppText>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                disabled={resending}
-                onPress={() => void handleResend()}
-                style={({ pressed }) => ({
-                  paddingVertical: Spacing.xs,
-                  opacity: pressed || resending ? 0.6 : 1,
-                })}
-              >
-                <AppText variant="labelLg" color={theme.primaryAccent}>
-                  {resending ? 'Sending code...' : 'Resend code'}
-                </AppText>
-              </Pressable>
-            )}
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.footer}>
-        {pending?.verificationToken ? (
-          <AppButton
-            label="Change email"
-            variant="ghost"
-            fullWidth={false}
-            disabled={verifying || resending}
-            onPress={() => {
-              setNewEmail(email);
-              setChangeEmailError(null);
-              setChangeEmailOpen(true);
-            }}
-          />
-        ) : null}
-
-        <AppButton
-          label="Back to login"
-          variant="ghost"
-          fullWidth={false}
-          disabled={verifying}
-          onPress={() => void handleBackToLogin()}
-        />
-      </View>
+            <AppButton
+              label="Back to login"
+              variant="ghost"
+              fullWidth={false}
+              disabled={verifying}
+              onPress={() => void handleBackToLogin()}
+            />
+          </>
+        }
+      />
 
       <AppBottomSheet
         visible={changeEmailOpen}
@@ -330,7 +254,7 @@ export default function EmailVerificationScreen() {
         </AppText>
         <AppInput
           label="New email address"
-          placeholder="priya.sharma@gmail.com"
+          placeholder="shaho@gmail.com"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -364,58 +288,5 @@ const styles = StyleSheet.create({
   content: {
     justifyContent: 'space-between',
     gap: Spacing.xl,
-  },
-  main: {
-    alignItems: 'center',
-    gap: Spacing.xl,
-    marginVertical: 'auto',
-  },
-  iconCircle: {
-    width: 84,
-    height: 84,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCopy: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    maxWidth: 340,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  emailPill: {
-    marginTop: Spacing.xs,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    maxWidth: '100%',
-  },
-  errorBanner: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.md,
-    borderRadius: Radius.default,
-    borderWidth: 1,
-  },
-  actionsBlock: {
-    width: '100%',
-    gap: Spacing.lg,
-  },
-  resendRow: {
-    alignItems: 'center',
-    gap: Spacing.xs,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-    paddingBottom: Spacing.sm,
   },
 });

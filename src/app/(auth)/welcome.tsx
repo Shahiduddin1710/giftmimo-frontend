@@ -8,6 +8,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { GoogleAuthButton } from '@/components/ui/GoogleAuthButton';
+import { openLegalDocument } from '@/config/legal';
 import { useGoogleAuth } from '@/features/auth/useGoogleAuth';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Radius, Spacing } from '@/theme/tokens';
@@ -101,16 +102,16 @@ export default function WelcomeScreen() {
               variant="labelSm"
               color={theme.primaryAccent}
               style={styles.linkText}
-              onPress={() => router.push('/settings/privacy')}
+              onPress={() => openLegalDocument('terms')}
             >
-              Terms of Service
+              Terms & Conditions
             </AppText>{' '}
             and{' '}
             <AppText
               variant="labelSm"
               color={theme.primaryAccent}
               style={styles.linkText}
-              onPress={() => router.push('/settings/privacy')}
+              onPress={() => openLegalDocument('privacy')}
             >
               Privacy Policy
             </AppText>

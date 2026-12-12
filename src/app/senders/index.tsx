@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
@@ -10,12 +10,14 @@ import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SearchBar } from '@/components/ui/SearchBar';
-import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
+import { CardListSkeleton, EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { useInvalidateGiftData, useSendersQuery } from '@/features/gifts/useGiftQueries';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ApiClientError } from '@/services/apiClient';
 import { sendersApi } from '@/services/giftmimoApi';
 import { useToastStore } from '@/store/toastStore';
+import { safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Radius, Spacing } from '@/theme/tokens';
 import { formatFriendlyDate } from '@/utils/date';
@@ -64,29 +66,35 @@ export default function GiftSendersScreen() {
 
   return (
     <ScreenContainer>
-      <ScreenHeader
-        title="Gift senders"
-        bordered
-        rightSlot={
-          <AppButton
-            label="Add"
-            icon="add"
-            fullWidth={false}
-            style={{ paddingHorizontal: Spacing.md }}
-            onPress={() => setSheetOpen(true)}
-          />
-        }
-      />
+      <StaggerEntrance index={0}>
+        <ScreenHeader
+          title="Gift senders"
+          bordered
+          rightSlot={
+            <AppButton
+              label="Add"
+              icon="add"
+              fullWidth={false}
+              style={{ paddingHorizontal: Spacing.md }}
+              onPress={() => setSheetOpen(true)}
+            />
+          }
+        />
+      </StaggerEntrance>
 
-      <View style={styles.searchWrap}>
+      <StaggerEntrance index={1} style={styles.searchWrap}>
         <SearchBar
           value={search}
           onChangeText={setSearch}
           placeholder="Search Nani, Uncle, friend..."
         />
-      </View>
+      </StaggerEntrance>
 
-      {sendersQuery.isError ? (
+      {sendersQuery.isLoading ? (
+        <View style={styles.padded}>
+          <CardListSkeleton count={4} />
+        </View>
+      ) : sendersQuery.isError ? (
         <View style={styles.padded}>
           <ErrorState
             message="Unable to load gift senders."
@@ -118,12 +126,13 @@ export default function GiftSendersScreen() {
             />
           }
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push(`/senders/${item.id}`)}
+            <AnimatedPressable
+              pressScale={0.98}
+              onPress={() => safePush(`/senders/${item.id}`)}
               style={({ pressed }) => [
                 styles.rowCard,
                 {
-                  backgroundColor: theme.surface,
+                  backgroundColor: pressed ? theme.surfaceVariant : theme.surface,
                   borderColor: pressed ? theme.primary : theme.border,
                 },
               ]}
@@ -138,7 +147,7 @@ export default function GiftSendersScreen() {
                 </AppText>
               </View>
               <MaterialIcons name="chevron-right" size={22} color={theme.onSurfaceVariant} />
-            </Pressable>
+            </AnimatedPressable>
           )}
         />
       )}
@@ -150,7 +159,7 @@ export default function GiftSendersScreen() {
       >
         <AppInput
           label="Name"
-          placeholder="e.g. Nani, Rahul Uncle"
+          placeholder="e.g. Shahid Mama"
           value={name}
           onChangeText={setName}
         />

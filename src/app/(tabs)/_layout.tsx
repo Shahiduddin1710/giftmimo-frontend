@@ -65,9 +65,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="home" options={{ title: 'Home' }} />
         <Tabs.Screen name="add-trigger" options={{ title: 'Add' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-        <Tabs.Screen name="gifts" options={{ href: null, title: 'Gifts' }} />
-        <Tabs.Screen name="money" options={{ href: null, title: 'Money' }} />
-        <Tabs.Screen name="occasions" options={{ href: null, title: 'Occasions' }} />
       </Tabs>
 
       <RadialFabOverlay

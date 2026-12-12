@@ -59,12 +59,22 @@ export function OtpInputGrid({
 
     // Handle pasted full 6-digit OTP or OS autofill into any box
     if (cleaned.length > 1) {
+      const normalized =
+        digits[index] &&
+        cleaned.length >= OTP_LENGTH + 1 &&
+        cleaned.startsWith(digits[index])
+          ? cleaned.slice(1)
+          : cleaned;
       const next = [...digits];
-      const startIndex = cleaned.length >= OTP_LENGTH ? 0 : index;
-      for (let offset = 0; offset < cleaned.length && startIndex + offset < OTP_LENGTH; offset++) {
-        next[startIndex + offset] = cleaned[offset];
+      const startIndex = normalized.length >= OTP_LENGTH ? 0 : index;
+      for (
+        let offset = 0;
+        offset < normalized.length && startIndex + offset < OTP_LENGTH;
+        offset++
+      ) {
+        next[startIndex + offset] = normalized[offset];
       }
-      const lastFilled = Math.min(OTP_LENGTH - 1, startIndex + cleaned.length - 1);
+      const lastFilled = Math.min(OTP_LENGTH - 1, startIndex + normalized.length - 1);
       commitValue(next, lastFilled);
       return;
     }
@@ -127,7 +137,7 @@ export function OtpInputGrid({
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete={index === 0 ? 'sms-otp' : 'off'}
-              maxLength={OTP_LENGTH}
+              maxLength={16}
               selectTextOnFocus
               caretHidden={false}
               accessibilityLabel={`Digit ${index + 1} of 6`}

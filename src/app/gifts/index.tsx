@@ -7,23 +7,33 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet';
 import { AppButton, IconButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { GiftCard } from '@/components/ui/GiftCard';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SearchBar } from '@/components/ui/SearchBar';
+import { StaggerEntrance } from '@/components/ui/StaggerEntrance';
 import { EmptyState, ErrorState, GiftGridSkeleton } from '@/components/ui/StateViews';
 import {
   useFamilyProfilesQuery,
   useInfiniteGiftsQuery,
+  useInvalidateGiftData,
   useOccasionsQuery,
+  useSendersQuery,
 } from '@/features/gifts/useGiftQueries';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ApiClientError } from '@/services/apiClient';
+import { giftsApi } from '@/services/giftmimoApi';
+import { useGiftDraftStore } from '@/store/giftDraftStore';
+import { useToastStore } from '@/store/toastStore';
+import { safeBack, safePush } from '@/theme/navigation';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { Gift } from '@/types/api';
 import { Radius, Spacing } from '@/theme/tokens';
@@ -54,25 +64,37 @@ type ListRow =
 
 export default function GiftsScreen() {
   const theme = useAppTheme();
+  const params = useLocalSearchParams<{ familyProfileId?: string }>();
+  const clearSelectedImage = useGiftDraftStore((s) => s.clearSelectedImage);
+  const invalidateAll = useInvalidateGiftData();
+  const showToast = useToastStore((s) => s.showToast);
 
   const [searchText, setSearchText] = useState('');
   const debouncedSearch = useDebouncedValue(searchText.trim(), 300);
   const [isListView, setIsListView] = useState(false);
   const [sort, setSort] = useState<SortOption>('newest');
-  const [selectedProfileId, setSelectedProfileId] = useState<string | undefined>();
+  const [selectedProfileId, setSelectedProfileId] = useState<string | undefined>(
+    params.familyProfileId || undefined
+  );
   const [selectedOccasionId, setSelectedOccasionId] = useState<string | undefined>();
+  const [selectedSenderId, setSelectedSenderId] = useState<string | undefined>();
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>();
 
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  const [actionGift, setActionGift] = useState<Gift | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Gift | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const profilesQuery = useFamilyProfilesQuery();
   const occasionsQuery = useOccasionsQuery();
+  const sendersQuery = useSendersQuery();
 
   const giftsQuery = useInfiniteGiftsQuery({
     q: debouncedSearch || undefined,
     familyProfileId: selectedProfileId,
     occasionId: selectedOccasionId,
+    senderId: selectedSenderId,
     category: selectedCategory,
     sort,
     limit: 20,
@@ -85,9 +107,15 @@ export default function GiftsScreen() {
 
   const totalCount = giftsQuery.data?.pages[0]?.pagination.total ?? 0;
 
+  const selectedProfileName = useMemo(
+    () => profilesQuery.data?.find((p) => p.id === selectedProfileId)?.name,
+    [profilesQuery.data, selectedProfileId]
+  );
+
   const activeFilterCount =
     (selectedProfileId ? 1 : 0) +
     (selectedOccasionId ? 1 : 0) +
+    (selectedSenderId ? 1 : 0) +
     (selectedCategory ? 1 : 0);
 
   const rows = useMemo<ListRow[]>(() => {
@@ -144,30 +172,71 @@ export default function GiftsScreen() {
   const clearAllFilters = () => {
     setSelectedProfileId(undefined);
     setSelectedOccasionId(undefined);
+    setSelectedSenderId(undefined);
     setSelectedCategory(undefined);
     setSearchText('');
   };
 
+  const handleOpenAddGift = () => {
+    clearSelectedImage();
+    safePush({
+      pathname: '/gift/add',
+      params: {
+        returnTo: 'gifts',
+        ...(selectedProfileId ? { familyProfileId: selectedProfileId } : {}),
+      },
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await giftsApi.remove(deleteTarget.id);
+      invalidateAll();
+      setDeleteTarget(null);
+      showToast('Gift deleted.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof ApiClientError ? err.message : 'Could not delete gift.',
+        'error'
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
-    <ScreenContainer edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <IconButton
-            icon="arrow-back"
-            accessibilityLabel="Back to Home"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))}
-          />
-          <AppText variant="headlineMd">My Gifts.</AppText>
-        </View>
-        <AppText variant="labelMd" color={theme.onSurfaceVariant} tabularNums>
-          {totalCount} {totalCount === 1 ? 'memory' : 'memories'}
-        </AppText>
-      </View>
+    <ScreenContainer>
+      {/* Dedicated Stack Header */}
+      <StaggerEntrance index={0}>
+        <ScreenHeader
+          title="Gifts"
+          subtitle={
+            giftsQuery.isLoading
+              ? undefined
+              : `${totalCount} ${totalCount === 1 ? 'gift' : 'gifts'}${
+                  selectedProfileName ? ` · ${selectedProfileName}` : ''
+                }`
+          }
+          onBack={() => safeBack()}
+          rightSlot={
+            <IconButton
+              icon="add"
+              accessibilityLabel="Add gift"
+              onPress={handleOpenAddGift}
+            />
+          }
+        />
+      </StaggerEntrance>
 
       {/* Search & Filter Controls */}
-      <View style={styles.controls}>
-        <SearchBar value={searchText} onChangeText={setSearchText} />
+      <StaggerEntrance index={1} style={styles.controls}>
+        <SearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Search gift, sender, member, occasion, notes..."
+        />
 
         <View style={styles.chipRow}>
           <View style={styles.leftChips}>
@@ -183,16 +252,25 @@ export default function GiftsScreen() {
               selected={sort !== 'newest'}
               onPress={() => setSortSheetOpen(true)}
             />
+            {selectedProfileName ? (
+              <FilterChip
+                label={selectedProfileName}
+                selected
+                onPress={() => setSelectedProfileId(undefined)}
+              />
+            ) : null}
           </View>
 
-          <Pressable
+          <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={isListView ? 'Switch to grid view' : 'Switch to list view'}
+            pressScale={0.94}
+            haptic="selection"
             onPress={() => setIsListView((v) => !v)}
-            style={[
+            style={({ pressed }) => [
               styles.viewToggle,
               {
-                backgroundColor: theme.surface,
+                backgroundColor: pressed ? theme.surfaceVariant : theme.surface,
                 borderColor: theme.border,
               },
             ]}
@@ -202,9 +280,9 @@ export default function GiftsScreen() {
               size={20}
               color={theme.onSurface}
             />
-          </Pressable>
+          </AnimatedPressable>
         </View>
-      </View>
+      </StaggerEntrance>
 
       {/* Content */}
       {giftsQuery.isLoading ? (
@@ -259,7 +337,7 @@ export default function GiftsScreen() {
               message={
                 debouncedSearch || activeFilterCount > 0
                   ? 'Try adjusting your search or clearing active filters.'
-                  : 'Tap the + button below to save your first gift memory.'
+                  : 'Tap the + button in the top-right to save your first gift.'
               }
               actionLabel={
                 debouncedSearch || activeFilterCount > 0 ? 'Clear filters' : 'Add gift'
@@ -267,7 +345,7 @@ export default function GiftsScreen() {
               onAction={
                 debouncedSearch || activeFilterCount > 0
                   ? clearAllFilters
-                  : () => router.push('/gift/capture')
+                  : handleOpenAddGift
               }
             />
           }
@@ -293,7 +371,9 @@ export default function GiftsScreen() {
                   <GiftCard
                     gift={row.item}
                     layout="list"
-                    onPress={(g) => router.push(`/gift/${g.id}`)}
+                    showDetails
+                    onMore={(g) => setActionGift(g)}
+                    onPress={(g) => safePush(`/gift/${g.id}`)}
                   />
                 </View>
               );
@@ -305,14 +385,18 @@ export default function GiftsScreen() {
                 <View style={styles.pairCol}>
                   <GiftCard
                     gift={first}
-                    onPress={(g) => router.push(`/gift/${g.id}`)}
+                    showDetails
+                    onMore={(g) => setActionGift(g)}
+                    onPress={(g) => safePush(`/gift/${g.id}`)}
                   />
                 </View>
                 <View style={styles.pairCol}>
                   {second ? (
                     <GiftCard
                       gift={second}
-                      onPress={(g) => router.push(`/gift/${g.id}`)}
+                      showDetails
+                      onMore={(g) => setActionGift(g)}
+                      onPress={(g) => safePush(`/gift/${g.id}`)}
                     />
                   ) : null}
                 </View>
@@ -330,7 +414,7 @@ export default function GiftsScreen() {
       >
         {(profilesQuery.data?.length ?? 0) > 0 ? (
           <View style={styles.sheetSection}>
-            <AppText variant="labelMd">Family profile</AppText>
+            <AppText variant="labelMd">Recipient / family member</AppText>
             <View style={styles.wrapChips}>
               <FilterChip
                 label="All"
@@ -374,6 +458,29 @@ export default function GiftsScreen() {
           </View>
         ) : null}
 
+        {(sendersQuery.data?.length ?? 0) > 0 ? (
+          <View style={styles.sheetSection}>
+            <AppText variant="labelMd">Sender</AppText>
+            <View style={styles.wrapChips}>
+              <FilterChip
+                label="All"
+                selected={!selectedSenderId}
+                onPress={() => setSelectedSenderId(undefined)}
+              />
+              {sendersQuery.data?.slice(0, 10).map((s) => (
+                <FilterChip
+                  key={s.id}
+                  label={s.name}
+                  selected={selectedSenderId === s.id}
+                  onPress={() =>
+                    setSelectedSenderId((prev) => (prev === s.id ? undefined : s.id))
+                  }
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         <View style={styles.sheetSection}>
           <AppText variant="labelMd">Category</AppText>
           <View style={styles.wrapChips}>
@@ -404,6 +511,7 @@ export default function GiftsScreen() {
             onPress={() => {
               setSelectedProfileId(undefined);
               setSelectedOccasionId(undefined);
+              setSelectedSenderId(undefined);
               setSelectedCategory(undefined);
             }}
           />
@@ -452,24 +560,64 @@ export default function GiftsScreen() {
           );
         })}
       </AppBottomSheet>
+
+      {/* Quick Gift Actions Bottom Sheet */}
+      <AppBottomSheet
+        visible={Boolean(actionGift)}
+        onClose={() => setActionGift(null)}
+        title={actionGift?.title?.trim() || 'Gift memory'}
+      >
+        {actionGift ? (
+          <>
+            <AppButton
+              label="View gift details"
+              variant="secondary"
+              icon="visibility"
+              onPress={() => {
+                const target = actionGift;
+                setActionGift(null);
+                safePush(`/gift/${target.id}`);
+              }}
+            />
+            <AppButton
+              label="Edit gift"
+              variant="secondary"
+              icon="edit"
+              onPress={() => {
+                const target = actionGift;
+                setActionGift(null);
+                safePush(`/gift/edit/${target.id}`);
+              }}
+            />
+            <AppButton
+              label="Delete gift"
+              variant="danger"
+              icon="delete-outline"
+              onPress={() => {
+                const target = actionGift;
+                setActionGift(null);
+                setDeleteTarget(target);
+              }}
+            />
+          </>
+        ) : null}
+      </AppBottomSheet>
+
+      <ConfirmDialog
+        visible={Boolean(deleteTarget)}
+        title="Delete this gift memory?"
+        message="This gift and its photo will be permanently removed."
+        confirmLabel={deleting ? 'Deleting...' : 'Delete gift'}
+        destructive
+        loading={deleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.pageMargin,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
   controls: {
     paddingHorizontal: Spacing.pageMargin,
     gap: Spacing.md,
@@ -482,8 +630,10 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   leftChips: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.sm,
   },
   viewToggle: {
